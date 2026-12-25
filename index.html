@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f5">
+  <title>Payroll calculator</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172b24;
+      --muted: #66766f;
+      --line: #e1e9e4;
+      --surface: #fff;
+      --canvas: #f4f7f5;
+      --green: #176b4a;
+      --green-light: #eaf5ee;
+      --red: #b13e3e;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .page {
+      width: min(1100px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 42px 0 56px;
+    }
+
+    header { margin-bottom: 28px; }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--green);
+      font-size: .75rem;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 4vw, 2.55rem);
+      letter-spacing: -.045em;
+      line-height: 1.1;
+    }
+
+    .intro {
+      max-width: 650px;
+      margin: 12px 0 0;
+      color: var(--muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(320px, .82fr);
+      align-items: start;
+      gap: 20px;
+    }
+
+    .column { display: grid; gap: 20px; }
+
+    .card {
+      min-width: 0;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: 0 4px 16px rgb(25 55 39 / 3%);
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .section-number {
+      color: var(--green);
+      font-size: .78rem;
+      font-weight: 750;
+      letter-spacing: .08em;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      letter-spacing: -.02em;
+    }
+
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .field { min-width: 0; }
+    .field-wide { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      color: #40534a;
+      font-size: .85rem;
+      font-weight: 620;
+    }
+
+    .input-wrap { position: relative; }
+
+    input {
+      width: 100%;
+      min-height: 45px;
+      padding: 10px 48px 10px 12px;
+      border: 1px solid #d5e0d9;
+      border-radius: 9px;
+      outline: none;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgb(23 107 74 / 12%);
+    }
+
+    input[aria-invalid="true"] {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgb(177 62 62 / 10%);
+    }
+
+    .suffix {
+      position: absolute;
+      top: 50%;
+      right: 12px;
+      color: var(--muted);
+      font-size: .78rem;
+      pointer-events: none;
+      transform: translateY(-50%);
+    }
+
+    .hint {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: .75rem;
+    }
+
+    .error {
+      min-height: 1.25em;
+      margin: 14px 0 0;
+      color: var(--red);
+      font-size: .85rem;
+    }
+
+    .results { display: grid; gap: 0; }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 11px 0;
+      border-bottom: 1px solid #edf1ee;
+      font-size: .88rem;
+    }
+
+    .result-row:last-child { border-bottom: 0; }
+    .result-label { color: #53645b; }
+
+    output {
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      font-weight: 650;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .subheading {
+      margin: 21px 0 2px;
+      color: var(--muted);
+      font-size: .73rem;
+      font-weight: 750;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+
+    .grand-total {
+      margin-top: 14px;
+      padding: 17px 18px;
+      border: 1px solid #d7eadc;
+      border-radius: 12px;
+      background: var(--green-light);
+    }
+
+    .grand-total .result-row {
+      align-items: center;
+      padding: 0;
+      border: 0;
+    }
+
+    .grand-total .result-label {
+      color: var(--green);
+      font-size: .9rem;
+      font-weight: 750;
+    }
+
+    .grand-total output {
+      color: var(--green);
+      font-size: 1.24rem;
+      font-weight: 800;
+    }
+
+    .assumptions {
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: .76rem;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    [hidden] { display: none !important; }
+    input[readonly] { background: var(--canvas); }
+
+    select {
+      width: 100%;
+      min-height: 45px;
+      padding: 10px 12px;
+      border: 1px solid #d5e0d9;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+
+    input[type="time"] {
+      min-width: 0;
+      padding-right: 12px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    button {
+      min-height: 45px;
+      padding: 10px 16px;
+      border: 1px solid #d5e0d9;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 620;
+      cursor: pointer;
+    }
+
+    button:disabled { opacity: .45; cursor: default; }
+    button.primary { border-color: var(--green); background: var(--green); color: #fff; }
+    button.danger { color: var(--red); }
+    button:focus-visible, select:focus-visible { outline: 3px solid rgb(23 107 74 / 35%); outline-offset: 1px; }
+
+    .attendance { margin-bottom: 20px; }
+
+    .attendance-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr);
+      gap: 28px;
+    }
+
+    .period-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .period-nav strong { display: block; }
+    .period-nav button { min-width: 45px; padding: 6px; }
+
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .weekday-name {
+      color: var(--muted);
+      font-size: .72rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .day {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 54px;
+      padding: 5px 1px;
+      font-size: .88rem;
+      line-height: 1.3;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .day small { font-size: .67rem; font-weight: 650; white-space: nowrap; }
+    .day.weekend { background: var(--canvas); }
+    .day.recorded { border-color: #b9dbc5; background: var(--green-light); color: var(--green); }
+    .day.open { border-color: #dfb45c; background: #fff7e3; color: #7a5200; }
+    .day.today { text-decoration: underline; text-underline-offset: 3px; }
+    .day[aria-pressed="true"] { border-color: var(--green); box-shadow: 0 0 0 2px var(--green); }
+
+    .notice {
+      margin: 0 0 16px;
+      padding: 11px 14px;
+      border-radius: 9px;
+      background: var(--green-light);
+      font-size: .88rem;
+    }
+
+    .notice.warning { background: #fff7e3; color: #7a5200; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .actions .primary { flex: 1 1 150px; }
+    #dayTitle { margin: 0 0 14px; font-size: 1rem; }
+
+    @media (max-width: 760px) {
+      .page { width: min(100% - 28px, 580px); padding-top: 30px; }
+      .layout, .attendance-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 440px) {
+      .card { padding: 19px 16px; }
+      .fields { grid-template-columns: 1fr; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">Payroll · 2026 assumptions</p>
+      <h1>Monthly payroll calculator</h1>
+      <p class="intro">Record each workday, confirm your overtime, and calculate gross earnings, deductions, personal income tax, and take-home pay. All amounts are in Vietnamese dong (VND).</p>
+    </header>
+
+    <section class="card attendance" aria-labelledby="attendance-heading">
+      <div class="section-heading">
+        <span class="section-number">01</span>
+        <h2 id="attendance-heading">Attendance</h2>
+      </div>
+      <p id="storageWarning" class="notice warning" role="alert" hidden></p>
+      <p id="attendanceNotice" class="notice" role="status" hidden></p>
+      <div class="attendance-grid">
+        <div>
+          <div class="period-nav">
+            <button id="previousPeriod" type="button" aria-label="Previous pay period">‹</button>
+            <div><strong id="periodName"></strong><span id="periodRange" class="hint"></span></div>
+            <button id="nextPeriod" type="button" aria-label="Next pay period">›</button>
+          </div>
+          <div id="calendar" class="calendar"></div>
+          <p id="periodSummary" class="hint"></p>
+        </div>
+        <form id="dayForm" novalidate>
+          <h3 id="dayTitle"></h3>
+          <div class="fields">
+            <div class="field field-wide">
+              <label for="dayType">Day type</label>
+              <select id="dayType">
+                <option value="work">Workday (1 day)</option>
+                <option value="halfleave">Half workday + half paid leave (1 day)</option>
+                <option value="half">Half workday, other half unpaid (0.5 day)</option>
+                <option value="weekend">Weekend work (overtime only, 200%)</option>
+                <option value="holiday">Public holiday work (overtime only, 300%)</option>
+                <option value="leave">Paid leave / paid holiday off (1 day)</option>
+              </select>
+            </div>
+            <div class="field work-field">
+              <label for="timeIn">Time in</label>
+              <input id="timeIn" type="time">
+            </div>
+            <div class="field work-field">
+              <label for="timeOut">Time out</label>
+              <input id="timeOut" type="time">
+            </div>
+            <div class="field field-wide work-field">
+              <label for="overtime">Overtime hours</label>
+              <div class="input-wrap">
+                <input id="overtime" type="number" min="0" max="24" step="any" inputmode="decimal">
+                <span class="suffix">hours</span>
+              </div>
+            </div>
+          </div>
+          <p id="dayError" class="error" role="alert"></p>
+          <div class="actions">
+            <button class="primary" type="submit">Confirm day</button>
+            <button id="deleteDay" class="danger" type="button">Delete</button>
+          </div>
+        </form>
+      </div>
+      <div class="actions">
+        <button id="exportData" type="button">Download backup</button>
+        <button id="importData" type="button">Restore backup</button>
+        <input id="importFile" type="file" accept=".json,application/json" aria-label="Backup file" hidden>
+      </div>
+    </section>
+
+    <div class="layout">
+      <div class="column">
+        <section class="card" aria-labelledby="inputs-heading">
+          <div class="section-heading">
+            <span class="section-number">02</span>
+            <h2 id="inputs-heading">Salary &amp; timekeeping inputs</h2>
+          </div>
+          <div class="fields">
+            <div class="field">
+              <label for="basicSalary">Basic monthly salary</label>
+              <div class="input-wrap">
+                <input id="basicSalary" type="number" min="0" step="1" value="0" inputmode="decimal">
+                <span class="suffix">VND</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="dependents">Registered dependents</label>
+              <div class="input-wrap">
+                <input id="dependents" type="number" min="0" step="1" value="3" inputmode="numeric">
+                <span class="suffix">people</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="standardDays">Standard workdays / period</label>
+              <div class="input-wrap">
+                <input id="standardDays" type="number" min="0.01" step="0.5" value="22" inputmode="decimal" readonly>
+                <span class="suffix">days</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="standardHours">Standard work hours / day</label>
+              <div class="input-wrap">
+                <input id="standardHours" type="number" min="0.01" step="0.1" value="9.6" inputmode="decimal">
+                <span class="suffix">hours</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="actualDays">Actual workdays</label>
+              <div class="input-wrap">
+                <input id="actualDays" type="number" min="0" step="0.5" value="0" inputmode="decimal" readonly>
+                <span class="suffix">days</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="weekdayOT">Overtime · weekdays (150%)</label>
+              <div class="input-wrap">
+                <input id="weekdayOT" type="number" min="0" step="0.1" value="0" inputmode="decimal" readonly>
+                <span class="suffix">hours</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="weekendOT">Overtime · weekends (200%)</label>
+              <div class="input-wrap">
+                <input id="weekendOT" type="number" min="0" step="0.1" value="0" inputmode="decimal" readonly>
+                <span class="suffix">hours</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="holidayOT">Overtime · public holidays (300%)</label>
+              <div class="input-wrap">
+                <input id="holidayOT" type="number" min="0" step="0.1" value="0" inputmode="decimal" readonly>
+                <span class="suffix">hours</span>
+              </div>
+            </div>
+          </div>
+          <p class="hint">Standard workdays are the Mon–Fri days in the selected pay period, including public holidays. Actual workdays and overtime come from attendance; to change them, edit the day in the calendar.</p>
+          <p id="inputError" class="error" role="alert"></p>
+        </section>
+
+        <section class="card" aria-labelledby="earnings-heading">
+          <div class="section-heading">
+            <span class="section-number">03</span>
+            <h2 id="earnings-heading">Salary &amp; income calculation</h2>
+          </div>
+          <div class="results">
+            <div class="result-row"><span class="result-label">Daily rate</span><output id="dailyRate">—</output></div>
+            <div class="result-row"><span class="result-label">Hourly rate</span><output id="hourlyRate">—</output></div>
+            <div class="result-row"><span class="result-label">Actual working salary</span><output id="actualSalary">—</output></div>
+            <div class="result-row"><span class="result-label">Weekday overtime pay · 150%</span><output id="weekdayPay">—</output></div>
+            <div class="result-row"><span class="result-label">Weekend overtime pay · 200%</span><output id="weekendPay">—</output></div>
+            <div class="result-row"><span class="result-label">Public holiday overtime pay · 300%</span><output id="holidayPay">—</output></div>
+          </div>
+          <div class="grand-total">
+            <div class="result-row"><span class="result-label">Gross income</span><output id="grossIncome">—</output></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="column">
+        <section class="card" aria-labelledby="deductions-heading">
+          <div class="section-heading">
+            <span class="section-number">04</span>
+            <h2 id="deductions-heading">Deductions</h2>
+          </div>
+          <div class="results">
+            <div class="result-row"><span class="result-label">Mandatory insurance · 10.5%</span><output id="insurance">—</output></div>
+            <div class="result-row"><span class="result-label">Union fee · 0.5%</span><output id="unionFee">—</output></div>
+            <div class="result-row"><span class="result-label">Personal deduction</span><output id="personalDeduction">—</output></div>
+            <div class="result-row"><span class="result-label">Dependent deduction</span><output id="dependentDeduction">—</output></div>
+            <div class="result-row"><span class="result-label">Total deductions¹</span><output id="totalDeductions">—</output></div>
+          </div>
+          <p class="assumptions">¹ Includes mandatory insurance and family relief; union fee is shown separately and is not deducted from assessable income.</p>
+        </section>
+
+        <section class="card" aria-labelledby="tax-heading">
+          <div class="section-heading">
+            <span class="section-number">05</span>
+            <h2 id="tax-heading">Personal income tax</h2>
+          </div>
+          <div class="results">
+            <div class="result-row"><span class="result-label">Tax-exempt overtime income</span><output id="exemptOT">—</output></div>
+            <div class="result-row"><span class="result-label">Taxable income</span><output id="taxableIncome">—</output></div>
+            <div class="result-row"><span class="result-label">Assessable income</span><output id="assessableIncome">—</output></div>
+            <div class="result-row"><span class="result-label">PIT payable</span><output id="pitPayable">—</output></div>
+          </div>
+          <p class="assumptions">Progressive monthly brackets: 5% up to 10m; 10% from 10m–30m; 20% from 30m–60m; 30% from 60m–100m; 35% above 100m VND.</p>
+        </section>
+
+        <section class="card" aria-labelledby="net-heading">
+          <div class="section-heading">
+            <span class="section-number">06</span>
+            <h2 id="net-heading">Net pay</h2>
+          </div>
+          <div class="grand-total">
+            <div class="result-row"><span class="result-label">Net salary</span><output id="netSalary">—</output></div>
+          </div>
+          <p class="assumptions">Attendance and salary inputs are saved only in this browser on this device. Nothing is sent anywhere. Download a backup regularly.</p>
+        </section>
+      </div>
+    </div>
+    <p id="calculationStatus" class="sr-only" aria-live="polite"></p>
+  </main>
+
+  <script>
+    (() => {
+      const ids = [
+        "basicSalary", "dependents", "standardDays", "standardHours",
+        "actualDays", "weekdayOT", "weekendOT", "holidayOT"
+      ];
+      const fields = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]));
+      const numberFormat = new Intl.NumberFormat("vi-VN", {
+        maximumFractionDigits: 0
+      });
+      const formatVND = (amount) => `${numberFormat.format(Math.round(amount))} ₫`;
+      const setValue = (id, amount) => {
+        document.getElementById(id).textContent = formatVND(amount);
+      };
+      const calculateProgressiveTax = (income) => {
+        const brackets = [
+          { limit: 10_000_000, rate: 0.05 },
+          { limit: 30_000_000, rate: 0.10 },
+          { limit: 60_000_000, rate: 0.20 },
+          { limit: 100_000_000, rate: 0.30 },
+          { limit: Infinity, rate: 0.35 }
+        ];
+        let tax = 0;
+        let lowerLimit = 0;
+        for (const bracket of brackets) {
+          const taxableInBand = Math.max(0, Math.min(income, bracket.limit) - lowerLimit);
+          tax += taxableInBand * bracket.rate;
+          if (income <= bracket.limit) break;
+          lowerLimit = bracket.limit;
+        }
+        return tax;
+      };
+
+      const calculate = () => {
+        const values = {};
+        let invalid = false;
+        for (const [id, field] of Object.entries(fields)) {
+          const value = field.valueAsNumber;
+          const isInvalid = !Number.isFinite(value) || value < 0 ||
+            (["standardDays", "standardHours"].includes(id) && value === 0) ||
+            (id === "dependents" && !Number.isInteger(value));
+          field.setAttribute("aria-invalid", String(isInvalid));
+          invalid ||= isInvalid;
+          values[id] = value;
+        }
+
+        const error = document.getElementById("inputError");
+        if (invalid) {
+          error.textContent = "Enter non-negative numbers; standard days and hours must be greater than zero, and dependents must be a whole number.";
+          document.getElementById("calculationStatus").textContent = "Correct the invalid payroll inputs to update the calculation.";
+          return;
+        }
+        error.textContent = "";
+
+        const dailyRate = values.basicSalary / values.standardDays;
+        const hourlyRate = dailyRate / values.standardHours;
+        const actualSalary = dailyRate * values.actualDays;
+        const weekdayPay = hourlyRate * values.weekdayOT * 1.5;
+        const weekendPay = hourlyRate * values.weekendOT * 2;
+        const holidayPay = hourlyRate * values.holidayOT * 3;
+        const grossIncome = actualSalary + weekdayPay + weekendPay + holidayPay;
+        const insurance = values.basicSalary * 0.105;
+        const unionFee = values.basicSalary * 0.005;
+        const personalDeduction = 15_500_000;
+        const dependentDeduction = values.dependents * 6_200_000;
+        const totalDeductions = insurance + personalDeduction + dependentDeduction;
+        const exemptOT = hourlyRate * (
+          values.weekdayOT * 0.5 + values.weekendOT + values.holidayOT * 2
+        );
+        const taxableIncome = Math.max(0, grossIncome - exemptOT);
+        const assessableIncome = Math.max(0, taxableIncome - totalDeductions);
+        const pitPayable = calculateProgressiveTax(assessableIncome);
+        const netSalary = grossIncome - insurance - unionFee - pitPayable;
+
+        for (const [id, amount] of Object.entries({
+          dailyRate, hourlyRate, actualSalary, weekdayPay, weekendPay,
+          holidayPay, grossIncome, insurance, unionFee, personalDeduction,
+          dependentDeduction, totalDeductions, exemptOT, taxableIncome,
+          assessableIncome, pitPayable, netSalary
+        })) setValue(id, amount);
+        document.getElementById("calculationStatus").textContent =
+          `Net salary: ${formatVND(netSalary)}. Gross income: ${formatVND(grossIncome)}.`;
+      };
+
+
+      // ---- Attendance: one record per date, stored only in this browser ----
+      const STORAGE_KEY = "payroll-attendance-v1";
+      const PERIOD_START_DAY = 19; // a pay period runs from the 19th to the 18th
+      const EARLIEST_AUTO_HOUR = 5; // Wi-Fi reconnecting after midnight is not a new workday
+      const FIXED_HOLIDAYS = ["01-01", "04-30", "05-01", "09-02"]; // lunar holidays are chosen by hand
+      const DAY_VALUE = { work: 1, half: 0.5, halfleave: 1, weekend: 0, holiday: 0, leave: 1 };
+      const settingIds = ["basicSalary", "dependents", "standardHours"];
+      const $ = (id) => document.getElementById(id);
+
+      const pad = (number) => String(number).padStart(2, "0");
+      const toKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+      const toTime = (date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      const fromKey = (key) => {
+        const [year, month, day] = key.split("-").map(Number);
+        return new Date(year, month - 1, day);
+      };
+      const isWeekend = (date) => date.getDay() === 0 || date.getDay() === 6;
+      const isOvertimeOnly = (type) => type === "weekend" || type === "holiday";
+      const defaultType = (key) => {
+        if (FIXED_HOLIDAYS.includes(key.slice(5))) return "holiday";
+        return isWeekend(fromKey(key)) ? "weekend" : "work";
+      };
+      // A period is identified by the first of the month in which it closes.
+      const periodOf = (date) =>
+        new Date(date.getFullYear(), date.getMonth() + (date.getDate() >= PERIOD_START_DAY ? 1 : 0), 1);
+      const periodDays = (period) => {
+        const days = [];
+        const end = new Date(period.getFullYear(), period.getMonth(), PERIOD_START_DAY - 1);
+        for (let date = new Date(period.getFullYear(), period.getMonth() - 1, PERIOD_START_DAY);
+          date <= end;
+          date = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)) days.push(date);
+        return days;
+      };
+      const formatDate = (date) =>
+        date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+      const isTime = (value) => value === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+      const isValidData = (data) => {
+        const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+        return isObject(data) && isObject(data.days) && isObject(data.settings) &&
+          Object.entries(data.days).every(([key, day]) =>
+            /^\d{4}-\d{2}-\d{2}$/.test(key) && toKey(fromKey(key)) === key && isObject(day) &&
+            Object.hasOwn(DAY_VALUE, day.type) && isTime(day.in) && isTime(day.out) &&
+            Number.isFinite(day.ot) && day.ot >= 0 && day.ot <= 24 && typeof day.confirmed === "boolean") &&
+          Object.entries(data.settings).every(([id, value]) =>
+            (settingIds.includes(id) || id === "standardDays") && // standardDays: older saves, now ignored
+            Number.isFinite(value) && value >= 0);
+      };
+
+      const warnStorage = (message) => {
+        $("storageWarning").textContent = message;
+        $("storageWarning").hidden = false;
+      };
+      // Always read before writing, so several open Safari tabs cannot overwrite each other.
+      const load = () => {
+        const text = localStorage.getItem(STORAGE_KEY);
+        if (text === null) return { days: {}, settings: {} };
+        const data = JSON.parse(text);
+        if (!isValidData(data)) throw new Error("Stored data is damaged");
+        return data;
+      };
+      let data = { days: {}, settings: {} };
+      const update = (change) => {
+        try {
+          const next = load();
+          change(next);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          data = next;
+          return true;
+        } catch {
+          warnStorage("Could not save on this device. Turn off Private Browsing, or restore a backup.");
+          return false;
+        }
+      };
+      const refreshData = () => {
+        try {
+          data = load();
+        } catch {
+          warnStorage("Saved data could not be read on this device. Turn off Private Browsing, or restore a backup.");
+        }
+      };
+      const notify = (message, warning = false) => {
+        $("attendanceNotice").textContent = message;
+        $("attendanceNotice").classList.toggle("warning", warning);
+        $("attendanceNotice").hidden = false;
+      };
+
+      let todayKey = toKey(new Date());
+      let selectedKey = todayKey;
+      let period = periodOf(new Date());
+
+      const renderPeriod = () => {
+        const days = periodDays(period);
+        const totals = { days: 0, work: 0, weekend: 0, holiday: 0 };
+        let open = 0;
+        let weekdays = 0;
+        const calendar = $("calendar");
+        calendar.replaceChildren();
+        for (const name of ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]) {
+          const cell = document.createElement("div");
+          cell.className = "weekday-name";
+          cell.textContent = name;
+          calendar.append(cell);
+        }
+        days.forEach((date, index) => {
+          const key = toKey(date);
+          const day = data.days[key];
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "day";
+          if (index === 0) button.style.gridColumnStart = String((date.getDay() + 6) % 7 + 1);
+          if (isWeekend(date)) button.classList.add("weekend");
+          else weekdays += 1;
+          if (key === todayKey) button.classList.add("today");
+          button.setAttribute("aria-pressed", String(key === selectedKey));
+          button.append(String(date.getDate()));
+          let label = "";
+          if (day) {
+            totals.days += DAY_VALUE[day.type];
+            totals[isOvertimeOnly(day.type) ? day.type : "work"] += day.ot;
+            if (!day.confirmed) open += 1;
+            button.classList.add(day.confirmed ? "recorded" : "open");
+            label = !day.confirmed ? "open" : day.type === "leave" ? "leave"
+              : day.ot > 0 ? `OT ${day.ot}` : day.type === "half" ? "half" : day.type === "halfleave" ? "½ leave" : "✓";
+            const small = document.createElement("small");
+            small.textContent = label;
+            button.append(small);
+          }
+          button.setAttribute("aria-label", `${formatDate(date)}${label ? `, ${label}` : ""}`);
+          button.addEventListener("click", () => {
+            selectedKey = key;
+            $("attendanceNotice").hidden = true;
+            render();
+          });
+          calendar.append(button);
+        });
+
+        $("periodName").textContent =
+          `${period.toLocaleDateString("en-GB", { month: "long", year: "numeric" })} payroll`;
+        const short = (date) => date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+        $("periodRange").textContent = `${short(days[0])} – ${short(days[days.length - 1])}`;
+        $("periodSummary").textContent =
+          `${totals.days} workdays recorded. This period has ${weekdays} weekdays (Mon–Fri).` +
+          (open ? ` ${open} open: tap the day to confirm time out and overtime.` : "");
+
+        const round = (number) => Math.round(number * 100) / 100;
+        fields.standardDays.value = weekdays;
+        fields.actualDays.value = totals.days;
+        fields.weekdayOT.value = round(totals.work);
+        fields.weekendOT.value = round(totals.weekend);
+        fields.holidayOT.value = round(totals.holiday);
+        calculate();
+      };
+
+      const syncType = () => {
+        const leave = $("dayType").value === "leave";
+        for (const element of document.querySelectorAll(".work-field")) element.hidden = leave;
+      };
+      const renderForm = () => {
+        const day = data.days[selectedKey];
+        $("dayTitle").textContent = formatDate(fromKey(selectedKey)) + (selectedKey === todayKey ? " · Today" : "");
+        $("dayType").value = day ? day.type : defaultType(selectedKey);
+        $("timeIn").value = day ? day.in : "";
+        $("timeOut").value = day ? day.out : "";
+        $("overtime").value = day && day.confirmed ? day.ot : "";
+        $("dayError").textContent = "";
+        $("deleteDay").disabled = !day;
+        syncType();
+      };
+      const render = () => { renderPeriod(); renderForm(); };
+
+      const autoCheckIn = () => {
+        const now = new Date();
+        const key = toKey(now);
+        selectedKey = key;
+        period = periodOf(now);
+        if (data.days[key]) {
+          notify(`Today was already recorded${data.days[key].in ? ` at ${data.days[key].in}` : ""}. Nothing changed.`);
+          return;
+        }
+        if (now.getHours() < EARLIEST_AUTO_HOUR) {
+          notify("It is before 05:00, so no new workday was recorded.", true);
+          return;
+        }
+        const saved = update((next) => {
+          next.days[key] ??= { type: defaultType(key), in: toTime(now), out: "", ot: 0, confirmed: false };
+        });
+        if (saved) notify(`Checked in at ${data.days[key].in}. Confirm time out and overtime when you leave.`);
+      };
+
+      $("dayType").addEventListener("change", syncType);
+      $("dayForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const type = $("dayType").value;
+        const leave = type === "leave";
+        const overtimeField = $("overtime");
+        const ot = leave || (overtimeField.value === "" && !overtimeField.validity.badInput)
+          ? 0 : overtimeField.valueAsNumber;
+        let error = "";
+        if (selectedKey > todayKey && !leave) error = "This day has not happened yet.";
+        else if (!leave && !$("timeOut").value) error = "Enter your time out.";
+        else if (!Number.isFinite(ot) || ot < 0 || ot > 24) error = "Overtime must be between 0 and 24 hours.";
+        else if (isOvertimeOnly(type) && ot === 0) error = "Enter the hours worked: weekend and holiday work is paid only as overtime.";
+        $("dayError").textContent = error;
+        if (error) return;
+        const day = {
+          type, in: leave ? "" : $("timeIn").value, out: leave ? "" : $("timeOut").value, ot, confirmed: true
+        };
+        if (update((next) => { next.days[selectedKey] = day; })) {
+          notify(`Saved ${formatDate(fromKey(selectedKey))}. Payroll is updated.`);
+          render();
+        }
+      });
+      $("deleteDay").addEventListener("click", () => {
+        if (!confirm(`Delete the record for ${formatDate(fromKey(selectedKey))}?`)) return;
+        if (update((next) => { delete next.days[selectedKey]; })) {
+          notify("Record deleted.");
+          render();
+        }
+      });
+      const movePeriod = (step) => {
+        period = new Date(period.getFullYear(), period.getMonth() + step, 1);
+        const days = periodDays(period).map(toKey);
+        selectedKey = days.includes(todayKey) ? todayKey : days[0];
+        $("attendanceNotice").hidden = true;
+        render();
+      };
+      $("previousPeriod").addEventListener("click", () => movePeriod(-1));
+      $("nextPeriod").addEventListener("click", () => movePeriod(1));
+
+      $("exportData").addEventListener("click", () => {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `payroll-backup-${toKey(new Date())}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      });
+      $("importData").addEventListener("click", () => $("importFile").click());
+      $("importFile").addEventListener("change", async (event) => {
+        const file = event.target.files[0];
+        event.target.value = "";
+        if (!file) return;
+        try {
+          const restored = JSON.parse(await file.text());
+          if (!isValidData(restored)) throw new Error("Invalid backup");
+          if (!confirm(`Replace everything on this device with this backup (${Object.keys(restored.days).length} days)?`)) return;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(restored));
+          data = restored;
+          $("storageWarning").hidden = true;
+          loadSettings();
+          notify("Backup restored.");
+          render();
+        } catch {
+          notify("That file could not be restored. Your current data was not changed.", true);
+        }
+      });
+
+      const loadSettings = () => {
+        for (const id of settingIds) if (id in data.settings) fields[id].value = data.settings[id];
+      };
+      for (const id of settingIds) {
+        fields[id].addEventListener("input", () => {
+          calculate();
+          if (fields[id].getAttribute("aria-invalid") === "false") {
+            const value = fields[id].valueAsNumber;
+            update((next) => { next.settings[id] = value; });
+          }
+        });
+      }
+
+      // Pick up changes from other tabs, and a new day when Safari reopens an old tab.
+      const resume = () => {
+        const now = toKey(new Date());
+        if (now !== todayKey) {
+          todayKey = now;
+          selectedKey = now;
+          period = periodOf(new Date());
+          $("attendanceNotice").hidden = true;
+        }
+        const before = JSON.stringify(data);
+        refreshData();
+        if (JSON.stringify(data) !== before || !$("dayForm").contains(document.activeElement)) {
+          loadSettings();
+          renderPeriod();
+          if (JSON.stringify(data) !== before || $("dayTitle").textContent.indexOf(formatDate(fromKey(selectedKey))) !== 0) renderForm();
+        }
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") resume();
+      });
+      window.addEventListener("storage", resume);
+
+      if (window.self !== window.top) {
+        warnStorage("This page is embedded in another site, so saved attendance may be lost. Open it from its own web address.");
+      }
+      refreshData();
+      loadSettings();
+      const url = new URL(location.href);
+      if (url.searchParams.has("checkin")) {
+        autoCheckIn();
+        // Remove the flag so reloading the tab later does not check in again.
+        url.searchParams.delete("checkin");
+        try { history.replaceState(null, "", url); } catch { /* the check-in is already saved */ }
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>
