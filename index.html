@@ -404,6 +404,7 @@
                 <input id="overtime" type="number" min="0" max="24" step="any" inputmode="decimal">
                 <span class="suffix">hours</span>
               </div>
+              <p class="hint">Filled in from your time out: after 17:36 on workdays, all hours worked (less a 1-hour break) on weekends and holidays. You can change it.</p>
             </div>
           </div>
           <p id="dayError" class="error" role="alert"></p>
@@ -827,6 +828,31 @@
         });
         if (saved) notify(`Checked in at ${data.days[key].in}. Confirm time out and overtime when you leave.`);
       };
+
+      // Shift 07:00-17:36 with a 1-hour break = 9.6 paid hours.
+      const SHIFT_START = 7 * 60;
+      const SHIFT_END = 17 * 60 + 36;
+      const BREAK_MINUTES = 60;
+      const BREAK_AFTER = 6 * 60; // shorter weekend/holiday work has no break deducted
+      const toMinutes = (time) => {
+        const [hours, minutes] = time.split(":").map(Number);
+        return hours * 60 + minutes;
+      };
+      const overtimeHours = (type, timeIn, timeOut) => {
+        let end = toMinutes(timeOut);
+        if (end < SHIFT_START) end += 24 * 60; // left after midnight
+        let minutes = end - SHIFT_END;
+        if (isOvertimeOnly(type)) {
+          minutes = end - Math.max(SHIFT_START, timeIn ? toMinutes(timeIn) : SHIFT_START);
+          if (minutes > BREAK_AFTER) minutes -= BREAK_MINUTES;
+        }
+        return Math.round(Math.max(0, minutes) / 60 * 100) / 100;
+      };
+      const fillOvertime = () => {
+        const timeOut = $("timeOut").value;
+        $("overtime").value = timeOut ? overtimeHours($("dayType").value, $("timeIn").value, timeOut) : "";
+      };
+      for (const id of ["dayType", "timeIn", "timeOut"]) $(id).addEventListener("input", fillOvertime);
 
       $("dayType").addEventListener("change", syncType);
       $("dayForm").addEventListener("submit", (event) => {
